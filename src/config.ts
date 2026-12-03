@@ -5,19 +5,19 @@
 
 /** Firebase console › Project settings › Your apps › Web app › SDK setup (Config). */
 export const firebaseConfig = {
-  apiKey: 'REPLACE_ME',
-  authDomain: 'REPLACE_ME.firebaseapp.com',
-  projectId: 'REPLACE_ME',
-  storageBucket: 'REPLACE_ME.firebasestorage.app',
-  messagingSenderId: 'REPLACE_ME',
-  appId: 'REPLACE_ME',
+  apiKey: 'AIzaSyD3eh6YS_VRwxM8A6S-HLORsDyhxIquRW8',
+  authDomain: 'meet-add-on-test-af0a2.firebaseapp.com',
+  projectId: 'meet-add-on-test-af0a2',
+  storageBucket: 'meet-add-on-test-af0a2.firebasestorage.app',
+  messagingSenderId: '550968855611',
+  appId: '1:550968855611:web:dc89220fa650d67b7fa01e',
 };
 
 /**
  * Google Cloud console › Dashboard › "Project number" (digits only, NOT the project ID).
  * Must be the project that holds the Meet add-on deployment.
  */
-export const CLOUD_PROJECT_NUMBER = 'REPLACE_ME';
+export const CLOUD_PROJECT_NUMBER = '550968855611';
 
 // ---------------------------------------------------------------------------
 
