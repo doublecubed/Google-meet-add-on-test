@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.firebase/
+*.log
+.env*
+!.env.emulator
+firestore-debug.log
+firebase-debug.log
+ui-debug.log

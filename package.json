@@ -1,0 +1,25 @@
+{
+  "name": "meet-live-poll",
+  "version": "1.0.0",
+  "description": "Google Meet add-on PoC: live polls for online lessons",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "deploy:rules": "npx firebase-tools deploy --only firestore:rules",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-live-poll \"node --test tests/rules.test.mjs\"",
+    "dev:emulator": "firebase emulators:exec --only auth,firestore --project demo-live-poll --ui \"vite --mode emulator\""
+  },
+  "type": "module",
+  "dependencies": {
+    "@googleworkspace/meet-addons": "^1.2.0",
+    "firebase": "^13.4.0"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  },
+  "private": true
+}

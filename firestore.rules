@@ -1,0 +1,67 @@
+rules_version = '2';
+
+// Live Poll add-on. Everyone (teacher and students) signs in anonymously.
+//   sessions/{sessionId}                              – written only by the teacher who created it
+//   sessions/{sessionId}/polls/{pollId}/votes/{uid}   – each user writes only their own vote,
+//                                                       only while that poll is the open current poll
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function validPoll(p) {
+      return p is map
+        && p.keys().hasOnly(['id', 'question', 'options', 'status'])
+        && p.keys().hasAll(['id', 'question', 'options', 'status'])
+        && p.id is string && p.id.size() > 0 && p.id.size() <= 40
+        && p.question is string && p.question.size() > 0 && p.question.size() <= 300
+        && p.options is list && p.options.size() >= 2 && p.options.size() <= 6
+        && p.status in ['open', 'closed'];
+    }
+
+    function validCurrentPoll(data) {
+      return data.currentPoll == null || validPoll(data.currentPoll);
+    }
+
+    match /sessions/{sessionId} {
+      allow read: if signedIn();
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['ownerUid', 'createdAt', 'currentPoll'])
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && validCurrentPoll(request.resource.data);
+
+      allow update: if signedIn()
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['currentPoll'])
+        && validCurrentPoll(request.resource.data);
+
+      function currentPoll() {
+        return get(/databases/$(database)/documents/sessions/$(sessionId)).data.currentPoll;
+      }
+
+      match /polls/{pollId}/votes/{voterUid} {
+        allow read: if signedIn();
+
+        allow create, update: if signedIn()
+          && voterUid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['optionIndex', 'votedAt'])
+          && request.resource.data.optionIndex is int
+          && request.resource.data.votedAt == request.time
+          && currentPoll() != null
+          && currentPoll().id == pollId
+          && currentPoll().status == 'open'
+          && request.resource.data.optionIndex >= 0
+          && request.resource.data.optionIndex < currentPoll().options.size();
+      }
+    }
+
+    // Nothing else is readable or writable.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
