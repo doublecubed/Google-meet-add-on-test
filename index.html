@@ -4,20 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" href="logo.svg" />
-    <title>Live Poll – Google Meet add-on</title>
-    <style>
-      body { font-family: system-ui, sans-serif; max-width: 640px; margin: 48px auto; padding: 0 16px; line-height: 1.5; color: #1f1f1f; }
-      code { background: #f1f3f4; padding: 1px 4px; border-radius: 4px; }
-    </style>
+    <title>Live Poll – Join</title>
   </head>
   <body>
-    <img src="logo.svg" alt="" width="64" height="64" />
-    <h1>Live Poll</h1>
-    <p>A Google Meet add-on for running quick polls during online lessons.</p>
-    <p>Open it from <strong>Activities</strong> inside a Google Meet call. The pages below can also be opened directly in a browser for testing ("dev mode"):</p>
-    <ul>
-      <li><a href="sidepanel.html">Side panel</a> (teacher controls)</li>
-      <li><a href="mainstage.html">Main stage</a> (needs <code>?session=…</code>)</li>
-    </ul>
+    <main id="app"></main>
+    <script type="module" src="/src/join.ts"></script>
   </body>
 </html>

@@ -23,9 +23,11 @@ Everyone's results update live
 ```
 
 - **Sessions:** one *session* exists per Meet activity, and the teacher can run any number of polls in it one after another. Starting a new poll replaces `currentPoll`, and every main stage switches to it.
+- **Students outside Meet (tablets, phones, no add-on):** each session gets a 4-letter **join code**, stored as `codes/{CODE} → sessionId`. The side panel shows the code and a **Copy student link** button (`…/?c=CODE`) for pasting into the Meet chat. Students tap the link, or open the site and type the code, and vote in their browser on the same live poll. The Meet tablet and phone apps don't run web add-ons, so this is the only way for those students to vote.
 - **Voting:** students can change their vote while the poll is open. When the teacher clicks **Close voting**, voting stops for everyone.
 - **Security rules:** [`firestore.rules`](firestore.rules) enforces the following, and is tested in [`tests/rules.test.mjs`](tests/rules.test.mjs):
   - Only the teacher can change a session.
+  - Join codes can only be created by the session's owner, can't be overwritten, and can be looked up one at a time but not listed.
   - Each user can write only their own vote, and only for the open current poll.
   - The option index must be valid.
   - Nothing can be deleted.
@@ -33,7 +35,8 @@ Everyone's results update live
 | File | Purpose |
 |---|---|
 | `src/sidepanel.ts` | Teacher controls: create, close and reopen polls, see live counts, end the activity |
-| `src/mainstage.ts` | The poll everyone sees: vote buttons and live result bars |
+| `src/mainstage.ts` | The poll everyone sees: vote buttons and live result bars. It is also the voting page for students outside Meet |
+| `src/join.ts` | Student join page (`index.html`): enter a code, or open `?c=CODE` directly |
 | `src/polls.ts` | Firestore data model and helpers |
 | `src/meet.ts` | Meet SDK wrapper, plus "dev mode" when a page is opened outside Meet |
 | `src/config.ts` | **Your Firebase config and Cloud project number go here** |
@@ -115,12 +118,10 @@ Create **one** Google Cloud project and use it for both Firebase and the Meet ad
 3. Join the same meeting from a **second Google account** in another browser profile, accept the activity, and vote. Both screens should update live.
 4. Click **Close voting** and check that voting stops on both screens.
 
-### Known limitation: other participants
-A test deployment is installed only for the account that clicked **Install**, so students may be asked to install the add-on before they can join. If your second account can't install it:
-- Add that account to the Cloud project (**IAM › Grant access**, with role *Viewer*).
-- Click **Install** while signed in as that account.
-
-For real classes with students' own accounts, the add-on will probably need to be published, publicly or unlisted, through the Workspace Marketplace, which requires Google review.
+### Known limitations
+- **Unpublished add-on:** a test deployment is installed only for the account that clicked **Install**. Other participants see the activity but can't open it. Inside Meet, students can only use it once the add-on is published publicly on the Workspace Marketplace, which requires Google review. Private publishing needs a Workspace organization.
+- **Tablets and phones:** the Meet mobile and tablet apps grey out web add-ons ("Some add-ons you've installed aren't available on this device").
+- **What works for everyone:** the join code and link from the side panel's **Share with students** card. They need no install or review, and work on any device and any account.
 
 ## Ideas for later
 - Hide results until the teacher reveals them.

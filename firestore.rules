@@ -2,6 +2,7 @@ rules_version = '2';
 
 // Live Poll add-on. Everyone (teacher and students) signs in anonymously.
 //   sessions/{sessionId}                              – written only by the teacher who created it
+//   codes/{CODE}                                      – short join code -> session; create-only, by the session owner
 //   sessions/{sessionId}/polls/{pollId}/votes/{uid}   – each user writes only their own vote,
 //                                                       only while that poll is the open current poll
 service cloud.firestore {
@@ -36,8 +37,17 @@ service cloud.firestore {
 
       allow update: if signedIn()
         && resource.data.ownerUid == request.auth.uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['currentPoll'])
-        && validCurrentPoll(request.resource.data);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['currentPoll', 'code'])
+        && validCurrentPoll(request.resource.data)
+        && validSessionCode(sessionId, request.resource.data);
+
+      // A session may only point at a join code that was reserved for it.
+      function validSessionCode(sessionId, data) {
+        return !('code' in data)
+          || (data.code is string
+              && exists(/databases/$(database)/documents/codes/$(data.code))
+              && get(/databases/$(database)/documents/codes/$(data.code)).data.sessionId == sessionId);
+      }
 
       function currentPoll() {
         return get(/databases/$(database)/documents/sessions/$(sessionId)).data.currentPoll;
@@ -57,6 +67,20 @@ service cloud.firestore {
           && request.resource.data.optionIndex >= 0
           && request.resource.data.optionIndex < currentPoll().options.size();
       }
+    }
+
+    match /codes/{code} {
+      // Look up a single code; listing all codes is not allowed.
+      allow get: if signedIn();
+
+      // Create-only, so nobody can re-point an existing code at another session.
+      allow create: if signedIn()
+        && code.matches('^[A-HJ-NP-Z]{4}$')
+        && request.resource.data.keys().hasOnly(['sessionId', 'ownerUid', 'createdAt'])
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.sessionId is string
+        && get(/databases/$(database)/documents/sessions/$(request.resource.data.sessionId)).data.ownerUid == request.auth.uid;
     }
 
     // Nothing else is readable or writable.

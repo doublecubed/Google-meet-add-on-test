@@ -89,3 +89,48 @@ test('votes cannot be deleted', async () => {
   await assertSucceeds(vote(as('student'), 'student', 0));
   await assertFails(deleteDoc(doc(as('student'), 'sessions/s1/polls/p1/votes/student')));
 });
+
+// --- Join codes -------------------------------------------------------------
+const code = (db, id, data = {}) =>
+  setDoc(doc(db, `codes/${id}`), { sessionId: 's1', ownerUid: 'teacher', createdAt: serverTimestamp(), ...data });
+
+test('owner can reserve a code for their session and store it on the session', async () => {
+  const db = as('teacher');
+  await assertSucceeds(code(db, 'ABCD'));
+  await assertSucceeds(updateDoc(doc(db, 'sessions/s1'), { code: 'ABCD' }));
+});
+
+test('others cannot reserve a code for a session they do not own', async () => {
+  await assertFails(code(as('student'), 'ABCD', { ownerUid: 'student' }));
+  await assertFails(code(as('student'), 'ABCD'));
+});
+
+test('codes must be 4 letters without I or O', async () => {
+  const db = as('teacher');
+  await assertFails(code(db, 'ABC'));
+  await assertFails(code(db, 'ABCO'));
+  await assertFails(code(db, 'abcd'));
+});
+
+test('existing codes cannot be overwritten or deleted', async () => {
+  const { deleteDoc } = await import('firebase/firestore');
+  await assertSucceeds(code(as('teacher'), 'ABCD'));
+  await assertFails(code(as('teacher'), 'ABCD'));
+  await assertFails(deleteDoc(doc(as('teacher'), 'codes/ABCD')));
+});
+
+test('session can only point at a code reserved for it', async () => {
+  await env.withSecurityRulesDisabled((ctx) =>
+    setDoc(doc(ctx.firestore(), 'codes/WXYZ'), { sessionId: 'other', ownerUid: 'teacher', createdAt: new Date() }),
+  );
+  await assertFails(updateDoc(doc(as('teacher'), 'sessions/s1'), { code: 'WXYZ' }));
+  await assertFails(updateDoc(doc(as('teacher'), 'sessions/s1'), { code: 'NONE' }));
+});
+
+test('signed-in users can look up a code but not list them', async () => {
+  const { collection, getDocs } = await import('firebase/firestore');
+  await assertSucceeds(code(as('teacher'), 'ABCD'));
+  await assertSucceeds(getDoc(doc(as('student'), 'codes/ABCD')));
+  await assertFails(getDocs(collection(as('student'), 'codes')));
+  await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'codes/ABCD')));
+});

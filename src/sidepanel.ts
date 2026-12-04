@@ -1,7 +1,7 @@
 import './styles.css';
 import type { MeetSidePanelClient } from '@googleworkspace/meet-addons/meet.addons';
 import type { Unsubscribe } from 'firebase/firestore';
-import { isConfigured, MAIN_STAGE_URL } from './config';
+import { isConfigured, joinLink, MAIN_STAGE_URL } from './config';
 import { ensureUser } from './firebase';
 import {
   createSidePanelClient,
@@ -12,6 +12,7 @@ import {
   setSessionIdInUrl,
 } from './meet';
 import {
+  claimCode,
   createSession,
   MAX_OPTION_LENGTH,
   MAX_OPTIONS,
@@ -37,9 +38,12 @@ let session: Session | null = null;
 let votes: Votes | null = null;
 let votesPollId: string | null = null;
 let unsubVotes: Unsubscribe | null = null;
+let claimingCode = false;
+let shownCode: string | null = null;
 
 // Regions that update independently, so live vote updates never wipe the form.
 const liveRegion = h('section', { class: 'card live', ariaLive: 'polite' });
+const shareRegion = h('section', { class: 'card share' });
 const formRegion = h('section', { class: 'card' });
 const statusLine = h('p', { class: 'status', role: 'status' });
 const footer = h('footer', { class: 'footer' });
@@ -89,7 +93,9 @@ function attachSession(id: string): void {
         renderTeacherShell();
       }
       if (s && s.ownerUid !== uid) return; // student view is static
+      if (s && !s.code) void ensureCode();
       syncVotes();
+      renderShare();
       renderLive();
       renderFooter();
     },
@@ -139,7 +145,8 @@ function renderTeacherShell(): void {
   renderForm();
   renderLive();
   renderFooter();
-  mount(root, h('h1', {}, 'Live Poll'), liveRegion, formRegion, statusLine, footer);
+  renderShare();
+  mount(root, h('h1', {}, 'Live Poll'), liveRegion, shareRegion, formRegion, statusLine, footer);
 }
 
 function renderLive(): void {
@@ -174,6 +181,61 @@ function renderLive(): void {
       open ? 'Close voting' : 'Reopen voting',
     ),
   );
+}
+
+/** "Share with students": join code + link for students outside Meet (tablets, phones, no add-on). */
+function renderShare(): void {
+  const code = session?.code ?? null;
+  shareRegion.hidden = !sessionId;
+  if (code === shownCode && shareRegion.childElementCount) return; // keep copy feedback intact
+  shownCode = code;
+  if (!code) {
+    mount(shareRegion, h('h2', {}, 'Share with students'), h('p', { class: 'muted' }, 'Preparing join code…'));
+    return;
+  }
+  const link = joinLink(code);
+  const linkField = h('input', { type: 'text', value: link, readOnly: true, ariaLabel: 'Student link' });
+  linkField.onfocus = () => linkField.select();
+  const feedback = h('span', { class: 'muted small', role: 'status' });
+  const copyBtn = h(
+    'button',
+    {
+      type: 'button',
+      class: 'primary',
+      onclick: async () => {
+        try {
+          await navigator.clipboard.writeText(link);
+          feedback.textContent = 'Copied! Paste it into the Meet chat.';
+        } catch {
+          // Clipboard access can be blocked inside the Meet iframe: let the teacher copy manually.
+          linkField.focus();
+          linkField.select();
+          feedback.textContent = 'Press Ctrl+C (Cmd+C on Mac) to copy, then paste into the Meet chat.';
+        }
+      },
+    },
+    'Copy student link',
+  );
+  mount(
+    shareRegion,
+    h('h2', {}, 'Share with students'),
+    h('p', { class: 'muted small' }, 'For tablets, phones, or anyone without the add-on. They tap the link in the chat, or open the site and type the code.'),
+    h('p', { class: 'join-code', ariaLabel: `Join code ${code.split('').join(' ')}` }, code),
+    linkField,
+    h('div', { class: 'row' }, copyBtn, feedback),
+  );
+}
+
+async function ensureCode(): Promise<void> {
+  if (claimingCode || !sessionId) return;
+  claimingCode = true;
+  try {
+    await claimCode(sessionId, uid); // the session snapshot then re-renders the share card
+  } catch (err) {
+    setStatus(`Could not create a join code: ${describeError(err)}`, true);
+  } finally {
+    claimingCode = false;
+  }
 }
 
 function renderForm(): void {

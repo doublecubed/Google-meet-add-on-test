@@ -33,3 +33,11 @@ export const MAIN_STAGE_URL = new URL(
   `${import.meta.env.BASE_URL}mainstage.html`,
   window.location.origin,
 ).toString();
+
+/** Student join page (works on any device, no add-on needed), e.g. https://user.github.io/repo/ */
+export const JOIN_URL = new URL(import.meta.env.BASE_URL, window.location.origin).toString();
+
+/** Join link with the code filled in, e.g. https://user.github.io/repo/?c=ABCD */
+export function joinLink(code: string): string {
+  return `${JOIN_URL}?c=${encodeURIComponent(code)}`;
+}

@@ -5,6 +5,11 @@
 //     createdAt:   timestamp
 //     currentPoll: Poll | null
 //
+//     code:        string?  – short join code for students outside Meet (see codes/)
+//
+//   codes/{CODE}                                 short join code -> session (create-only)
+//     sessionId, ownerUid, createdAt
+//
 //   sessions/{sessionId}/polls/{pollId}/votes/{uid}
 //     optionIndex: number   – doc id is the voter's uid, so one vote per person
 //     votedAt:     timestamp
@@ -12,6 +17,7 @@
 import {
   collection,
   doc,
+  getDoc,
   onSnapshot,
   serverTimestamp,
   setDoc,
@@ -37,6 +43,47 @@ export interface Poll {
 export interface Session {
   ownerUid: string;
   currentPoll: Poll | null;
+  code?: string;
+}
+
+/** Join codes: 4 letters, no I or O (easily confused with 1 and 0). Must match firestore.rules. */
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+export const CODE_LENGTH = 4;
+
+export function normalizeCode(raw: string): string {
+  return raw.toUpperCase().replace(/[^A-Z]/g, '');
+}
+
+function randomCode(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(CODE_LENGTH));
+  return [...bytes].map((b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join('');
+}
+
+/**
+ * Reserves a fresh join code for the session and stores it on the session doc.
+ * Codes are create-only in the rules, so a taken code fails and we try another.
+ */
+export async function claimCode(sessionId: string, ownerUid: string): Promise<string> {
+  let lastErr: unknown;
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const code = randomCode();
+    try {
+      await setDoc(doc(db, 'codes', code), { sessionId, ownerUid, createdAt: serverTimestamp() });
+    } catch (err) {
+      lastErr = err; // most likely already taken
+      continue;
+    }
+    await updateDoc(doc(db, 'sessions', sessionId), { code });
+    return code;
+  }
+  throw lastErr instanceof Error ? lastErr : new Error('Could not reserve a join code.');
+}
+
+/** Looks up the session for a join code; null if the code doesn't exist. */
+export async function resolveCode(code: string): Promise<string | null> {
+  const snap = await getDoc(doc(db, 'codes', code));
+  const id = snap.exists() ? snap.get('sessionId') : null;
+  return typeof id === 'string' ? id : null;
 }
 
 /** Short random id, safe for document ids. */

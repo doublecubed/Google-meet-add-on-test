@@ -99,3 +99,51 @@ button.option:not(:disabled):hover { border-color: var(--accent); }
 .stage { max-width: 760px; margin: 24px auto; }
 .big { font-size: 1.6rem; }
 .stage .option { padding: 16px 18px; font-size: 1.15rem; }
+
+/* Side panel: share with students */
+.share[hidden] { display: none; }
+.join-code {
+  font-size: 2.2rem;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  text-align: center;
+  margin: 4px 0 8px;
+  font-variant-numeric: tabular-nums;
+}
+.share input { font-size: 0.8rem; margin-bottom: 8px; }
+.row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+/* Main stage in Meet: how to join from other devices */
+.join-strip {
+  max-width: 760px;
+  margin: 16px auto 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  text-align: center;
+  color: var(--muted);
+}
+.join-strip strong { color: var(--fg); }
+.join-strip .code { letter-spacing: 0.15em; }
+
+/* Student join page */
+.join { text-align: center; }
+.join-form { align-items: center; gap: 14px; margin-top: 12px; }
+.join-form label { font-size: 1.1rem; }
+input.code-input {
+  width: 9ch;
+  font-size: 2.4rem;
+  font-weight: 700;
+  letter-spacing: 0.25em;
+  text-align: center;
+  text-transform: uppercase;
+  padding: 10px 0 10px 0.25em;
+}
+button.big-button { font-size: 1.3rem; padding: 12px 48px; border-radius: 12px; }
+.join-form .error { width: 100%; max-width: 420px; }
+
+/* Touch devices: comfortably large tap targets */
+@media (pointer: coarse) {
+  .stage .option { min-height: 64px; font-size: 1.25rem; }
+}

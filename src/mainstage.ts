@@ -1,6 +1,6 @@
 import './styles.css';
 import type { Unsubscribe } from 'firebase/firestore';
-import { isConfigured } from './config';
+import { isConfigured, JOIN_URL } from './config';
 import { ensureUser } from './firebase';
 import { createMainStageClient, inMeet, readSessionId, sessionIdFromUrl } from './meet';
 import { castVote, watchSession, watchVotes, type Session, type Votes } from './polls';
@@ -76,12 +76,28 @@ function syncVotes(): void {
   }
 }
 
+/** Inside Meet: tell everyone how students on tablets/phones can join (visible if the teacher presents it). */
+function joinStrip(): HTMLElement | false {
+  const code = session?.code;
+  if (!inMeet || !code) return false;
+  const site = JOIN_URL.replace(/^https?:\/\//, '').replace(/\/$/, '');
+  return h(
+    'p',
+    { class: 'join-strip' },
+    'On a tablet or phone? Go to ',
+    h('strong', {}, site),
+    ' and enter code ',
+    h('strong', { class: 'code' }, code),
+  );
+}
+
 function render(): void {
   const poll = session?.currentPoll ?? null;
   if (!poll) {
     mount(
       root,
       h('div', { class: 'stage' }, h('p', { class: 'muted center big' }, 'Waiting for the teacher to start a poll…')),
+      joinStrip(),
       error && errorBox(error),
     );
     return;
@@ -112,6 +128,7 @@ function render(): void {
       }),
       error && errorBox(error),
     ),
+    joinStrip(),
   );
 }
 
